@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Scanner;
 
 public class ClasificacionActivity extends AppCompatActivity {
-    private static final String URL_JUGADORES = "https://dsa6.upc.edu/dsaApp/jugadores";
+    private static final String URL_JUGADORES = "http://10.0.2.2/dsaApp/jugadores";
     Button buttonVolverClasificacion;
     private FrameLayout loadingOverlay;
     ListView lista;

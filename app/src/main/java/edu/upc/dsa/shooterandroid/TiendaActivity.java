@@ -24,7 +24,7 @@ import java.net.URL;
 
 public class TiendaActivity extends AppCompatActivity {
 
-    private final String servidor = "https://dsa6.upc.edu/dsaApp/";
+    private final String servidor = "http://10.0.2.2:8080/dsaApp/";
 
     private String jugadorId;
     private TextView textViewCatalogo;

@@ -1,4 +1,5 @@
 package edu.upc.dsa.shooterandroid;
+import edu.upc.dsa.shooterandroid.api.*;
 
 import android.os.Bundle;
 import android.view.View;
@@ -8,18 +9,31 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.json.JSONObject;
 
 import java.net.HttpURLConnection;
 import java.net.Proxy;
 import java.net.URL;
+import java.util.List;
 import java.util.Scanner;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
 
 public class PerfilActivity extends AppCompatActivity {
 
+    private static final String BASE_URL = "http://10.0.2.2:8080/dsaApp/";
+
     private FrameLayout loadingOverlay;
     private Button buttonVolverPerfil;
+    private Button buttonInsignias;
+    private RecyclerView recyclerInsignias;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,6 +47,9 @@ public class PerfilActivity extends AppCompatActivity {
 
         buttonVolverPerfil = findViewById(R.id.buttonVolverPerfil);
         loadingOverlay = findViewById(R.id.loadingOverlay);
+        buttonInsignias = findViewById(R.id.buttonInsignias);
+        recyclerInsignias = findViewById(R.id.recyclerInsignias);
+        recyclerInsignias.setLayoutManager(new LinearLayoutManager(this));
 
         String jugadorId = getIntent().getStringExtra("jugadorId");
 
@@ -49,7 +66,13 @@ public class PerfilActivity extends AppCompatActivity {
             return;
         }
 
-        // Activamos el loading antes de lanzar la petición GET
+
+        buttonInsignias.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                cargarInsignias(jugadorId);
+            }
+        });
         setLoading(true);
 
         new Thread(new Runnable() {
@@ -58,11 +81,9 @@ public class PerfilActivity extends AppCompatActivity {
                 HttpURLConnection conexion = null;
 
                 try {
-                    URL url = new URL(
-                            "https://dsa6.upc.edu/dsaApp/jugadores/" + jugadorId);
+                    URL url = new URL(BASE_URL + "jugadores/" + jugadorId);
 
                     conexion = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
-
                     conexion.setConnectTimeout(5000);
                     conexion.setReadTimeout(5000);
                     conexion.setRequestMethod("GET");
@@ -70,12 +91,9 @@ public class PerfilActivity extends AppCompatActivity {
                     int codigo = conexion.getResponseCode();
 
                     if (codigo == 200) {
-
                         Scanner lector = new Scanner(
                                 conexion.getInputStream(), "UTF-8");
-
                         lector.useDelimiter("\\A");
-
                         String respuesta = lector.hasNext() ? lector.next() : "";
                         lector.close();
 
@@ -96,7 +114,6 @@ public class PerfilActivity extends AppCompatActivity {
                                 textViewCreditos.setText("Créditos: " + creditos);
                             }
                         });
-
                     } else {
                         runOnUiThread(new Runnable() {
                             @Override
@@ -108,10 +125,8 @@ public class PerfilActivity extends AppCompatActivity {
                             }
                         });
                     }
-
                 } catch (Exception e) {
                     e.printStackTrace();
-
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -130,8 +145,48 @@ public class PerfilActivity extends AppCompatActivity {
         }).start();
     }
 
+    private void cargarInsignias(String jugadorId) {
+        setLoading(true);
+
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+
+        ApiService apiService = retrofit.create(ApiService.class);
+        Call<List<Insignia>> call = apiService.getInsignias(jugadorId);
+
+        call.enqueue(new Callback<List<Insignia>>() {
+            @Override
+            public void onResponse(Call<List<Insignia>> call, Response<List<Insignia>> response) {
+                setLoading(false);
+                if (response.isSuccessful() && response.body() != null) {
+                    List<Insignia> insignias = response.body();
+                    InsigniaAdapter adapter = new InsigniaAdapter(insignias);
+                    recyclerInsignias.setAdapter(adapter);
+
+                    if (insignias.isEmpty()) {
+                        Toast.makeText(PerfilActivity.this,
+                                "El jugador no tiene insignias", Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    Toast.makeText(PerfilActivity.this,
+                            "Error: " + response.code(), Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Insignia>> call, Throwable t) {
+                setLoading(false);
+                Toast.makeText(PerfilActivity.this,
+                        "Fallo de conexión: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void setLoading(boolean cargando) {
         loadingOverlay.setVisibility(cargando ? View.VISIBLE : View.GONE);
         buttonVolverPerfil.setEnabled(!cargando);
+        buttonInsignias.setEnabled(!cargando);
     }
 }

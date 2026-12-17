@@ -62,7 +62,7 @@ public class MainActivity extends AppCompatActivity {
                     public void run() {
                         HttpURLConnection conexion = null;
                         try {
-                            URL url = new URL("https://dsa6.upc.edu/dsaApp/auth/register");
+                            URL url = new URL("http://10.0.2.2:8080/dsaApp/auth/register");
 
                             conexion = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
                             conexion.setConnectTimeout(5000);
@@ -163,7 +163,7 @@ public class MainActivity extends AppCompatActivity {
                     public void run() {
                         HttpURLConnection conexion = null;
                         try {
-                            URL url = new URL("https://dsa6.upc.edu/dsaApp/auth/login");
+                            URL url = new URL("http://10.0.2.2:8080/dsaApp/auth/login");
 
                             conexion = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
                             conexion.setConnectTimeout(5000);
